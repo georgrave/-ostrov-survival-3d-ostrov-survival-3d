@@ -1,0 +1,781 @@
+DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>Остров выживания 3D</title>
+
+<style>
+
+body { margin:0; overflow:hidden; font-family:Arial; background:#87ceeb; }
+
+#info {
+
+position:fixed; top:12px; left:12px;
+
+color:white; background:#0008;
+
+padding:12px; border-radius:12px;
+
+z-index:2;
+
+}
+
+#controls {
+
+position:fixed; bottom:25px; left:0; right:0;
+
+display:flex; justify-content:space-around;
+
+z-index:3;
+
+}
+
+button {
+
+width:65px; height:65px; border:0;
+
+border-radius:18px; background:#222b;
+
+color:white; font-size:25px;
+
+touch-action:none;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="info">🏝 ОСТРОВ ВЫЖИВАНИЯ<br>🪵 Брёвна: <span id="logs">0</span></div>
+
+<div id="controls">
+
+<button id="left">←</button>
+
+<button id="forward">↑</button>
+
+<button id="back">↓</button>
+
+<button id="right">→</button>
+
+<button id="chop">🪓</button>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x87ceeb);
+
+scene.fog = new THREE.Fog(0x87ceeb, 35, 100);
+
+const camera = new THREE.PerspectiveCamera(
+
+70, innerWidth/innerHeight, 0.1, 200
+
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+
+sun.position.set(20,40,20);
+
+scene.add(sun);
+
+const grass = new THREE.Mesh(
+
+new THREE.CircleGeometry(48,64),
+
+new THREE.MeshStandardMaterial({color:0x55a83c})
+
+);
+
+grass.rotation.x=-Math.PI/2;
+
+grass.position.y=-0.1;
+
+scene.add(grass);
+
+// Вода
+
+const water = new THREE.Mesh(
+
+new THREE.PlaneGeometry(13,100),
+
+new THREE.MeshStandardMaterial({
+
+color:0x2288dd, roughness:0.25
+
+})
+
+);
+
+water.rotation.x=-Math.PI/2;
+
+water.position.set(15,0.02,0);
+
+scene.add(water);
+
+// Деревья
+
+function tree(x,z) {
+
+const trunk = new THREE.Mesh(
+
+new THREE.CylinderGeometry(.3,.4,2,8),
+
+new THREE.MeshStandardMaterial({color:0x79502b})
+
+);
+
+trunk.position.set(x,1,z);
+
+scene.add(trunk);
+
+const leaves = new THREE.Mesh(
+
+new THREE.ConeGeometry(1.7,4,8),
+
+new THREE.MeshStandardMaterial({color:0x176b28})
+
+);
+
+leaves.position.set(x,3.8,z);
+
+scene.add(leaves);
+
+}
+
+for(let i=0;i<65;i++){
+
+let x=(Math.random()-.5)*75;
+
+let z=(Math.random()-.5)*75;
+
+if(Math.abs(x-15)>9) tree(x,z);
+
+}
+
+// Камни
+
+for(let i=0;i<20;i++){
+
+const rock=new THREE.Mesh(
+
+new THREE.DodecahedronGeometry(.7),
+
+new THREE.MeshStandardMaterial({color:0x888888})
+
+);
+
+rock.position.set((Math.random()-.5)*65,.5,(Math.random()-.5)*65);
+
+scene.add(rock);
+
+}
+
+// Костёр
+
+const fire = new THREE.Group();
+
+const wood = new THREE.Mesh(
+
+new THREE.BoxGeometry(1.5,.2,.2),
+
+new THREE.MeshStandardMaterial({color:0x63391c})
+
+);
+
+fire.add(wood);
+
+const flame = new THREE.Mesh(
+
+new THREE.ConeGeometry(.45,1.3,8),
+
+new THREE.MeshStandardMaterial({color:0xff6600})
+
+);
+
+flame.position.y=.7;
+
+fire.add(flame);
+
+fire.position.set(-5,0,-5);
+
+scene.add(fire);
+
+// Персонаж
+
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+
+new THREE.BoxGeometry(.8,1.2,.45),
+
+new THREE.MeshStandardMaterial({color:0x2675dd})
+
+);
+
+body.position.y=1.1;
+
+player.add(body);
+
+const head = new THREE.Mesh(
+
+new THREE.SphereGeometry(.38,16,16),
+
+new THREE.MeshStandardMaterial({color:0xffc58a})
+
+);
+
+head.position.y=2;
+
+player.add(head);
+
+const legs = [];
+
+for(let i=0;i<2;i++){
+
+const leg=new THREE.Mesh(
+
+new THREE.BoxGeometry(.25,.7,.3),
+
+new THREE.MeshStandardMaterial({color:0x333333})
+
+);
+
+leg.position.set(i===0?-.2:.2,.35,0);
+
+player.add(leg);
+
+legs.push(leg);
+
+}
+
+scene.add(player);
+
+player.position.set(0,0,8);
+
+// Управление
+
+const keys={};
+
+const buttons=["left","right","forward","back"];
+
+buttons.forEach(id=>{
+
+const b=document.getElementById(id);
+
+b.addEventListener("pointerdown",e=>{
+
+e.preventDefault(); keys[id]=true;
+
+});
+
+b.addEventListener("pointerup",()=>keys[id]=false);
+
+b.addEventListener("pointerleave",()=>keys[id]=false);
+
+b.addEventListener("pointercancel",()=>keys[id]=false);
+
+});
+
+let logs=0;
+
+document.getElementById("chop").addEventListener("click",()=>{
+
+logs++;
+
+document.getElementById("logs").textContent=logs;
+
+});
+
+addEventListener("keydown",e=>{
+
+if(e.key==="w"||e.key==="ArrowUp") keys.forward=true;
+
+if(e.key==="s"||e.key==="ArrowDown") keys.back=true;
+
+if(e.key==="a"||e.key==="ArrowLeft") keys.left=true;
+
+if(e.key==="d"||e.key==="ArrowRight") keys.right=true;
+
+});
+
+addEventListener("keyup",e=>{
+
+if(e.key==="w"||e.key==="ArrowUp") keys.forward=false;
+
+if(e.key==="s"||e.key==="ArrowDown") keys.back=false;
+
+if(e.key==="a"||e.key==="ArrowLeft") keys.left=false;
+
+if(e.key==="d"||e.key==="ArrowRight") keys.right=false;
+
+});
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+let moving=false;
+
+if(keys.forward){player.position.z-=.12; moving=true;}
+
+if(keys.back){player.position.z+=.12; moving=true;}
+
+if(keys.left){player.position.x-=.12; moving=true;}
+
+if(keys.right){player.position.x+=.12; moving=true;}
+
+player.position.x=Math.max(-40,Math.min(40,player.position.x));
+
+player.position.z=Math.max(-40,Math.min(40,player.position.z));
+
+camera.position.lerp(
+
+new THREE.Vector3(
+
+player.position.x,
+
+player.position.y+6,
+
+player.position.z+10
+
+),.08
+
+);
+
+camera.lookAt(player.position.x,1,player.position.z);
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+addEventListener("resize",()=>{
+
+camera.aspect=innerWidth/innerHeight;
+
+camera.updateProjectionMatrix();
+
+renderer.setSize(innerWidth,innerHeight);
+
+});
+
+</script>
+
+</body>
+
+</html>DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>Остров выживания 3D</title>
+
+<style>
+
+body { margin:0; overflow:hidden; font-family:Arial; background:#87ceeb; }
+
+#info {
+
+position:fixed; top:12px; left:12px;
+
+color:white; background:#0008;
+
+padding:12px; border-radius:12px;
+
+z-index:2;
+
+}
+
+#controls {
+
+position:fixed; bottom:25px; left:0; right:0;
+
+display:flex; justify-content:space-around;
+
+z-index:3;
+
+}
+
+button {
+
+width:65px; height:65px; border:0;
+
+border-radius:18px; background:#222b;
+
+color:white; font-size:25px;
+
+touch-action:none;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="info">🏝 ОСТРОВ ВЫЖИВАНИЯ<br>🪵 Брёвна: <span id="logs">0</span></div>
+
+<div id="controls">
+
+<button id="left">←</button>
+
+<button id="forward">↑</button>
+
+<button id="back">↓</button>
+
+<button id="right">→</button>
+
+<button id="chop">🪓</button>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x87ceeb);
+
+scene.fog = new THREE.Fog(0x87ceeb, 35, 100);
+
+const camera = new THREE.PerspectiveCamera(
+
+70, innerWidth/innerHeight, 0.1, 200
+
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+
+sun.position.set(20,40,20);
+
+scene.add(sun);
+
+const grass = new THREE.Mesh(
+
+new THREE.CircleGeometry(48,64),
+
+new THREE.MeshStandardMaterial({color:0x55a83c})
+
+);
+
+grass.rotation.x=-Math.PI/2;
+
+grass.position.y=-0.1;
+
+scene.add(grass);
+
+// Вода
+
+const water = new THREE.Mesh(
+
+new THREE.PlaneGeometry(13,100),
+
+new THREE.MeshStandardMaterial({
+
+color:0x2288dd, roughness:0.25
+
+})
+
+);
+
+water.rotation.x=-Math.PI/2;
+
+water.position.set(15,0.02,0);
+
+scene.add(water);
+
+// Деревья
+
+function tree(x,z) {
+
+const trunk = new THREE.Mesh(
+
+new THREE.CylinderGeometry(.3,.4,2,8),
+
+new THREE.MeshStandardMaterial({color:0x79502b})
+
+);
+
+trunk.position.set(x,1,z);
+
+scene.add(trunk);
+
+const leaves = new THREE.Mesh(
+
+new THREE.ConeGeometry(1.7,4,8),
+
+new THREE.MeshStandardMaterial({color:0x176b28})
+
+);
+
+leaves.position.set(x,3.8,z);
+
+scene.add(leaves);
+
+}
+
+for(let i=0;i<65;i++){
+
+let x=(Math.random()-.5)*75;
+
+let z=(Math.random()-.5)*75;
+
+if(Math.abs(x-15)>9) tree(x,z);
+
+}
+
+// Камни
+
+for(let i=0;i<20;i++){
+
+const rock=new THREE.Mesh(
+
+new THREE.DodecahedronGeometry(.7),
+
+new THREE.MeshStandardMaterial({color:0x888888})
+
+);
+
+rock.position.set((Math.random()-.5)*65,.5,(Math.random()-.5)*65);
+
+scene.add(rock);
+
+}
+
+// Костёр
+
+const fire = new THREE.Group();
+
+const wood = new THREE.Mesh(
+
+new THREE.BoxGeometry(1.5,.2,.2),
+
+new THREE.MeshStandardMaterial({color:0x63391c})
+
+);
+
+fire.add(wood);
+
+const flame = new THREE.Mesh(
+
+new THREE.ConeGeometry(.45,1.3,8),
+
+new THREE.MeshStandardMaterial({color:0xff6600})
+
+);
+
+flame.position.y=.7;
+
+fire.add(flame);
+
+fire.position.set(-5,0,-5);
+
+scene.add(fire);
+
+// Персонаж
+
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+
+new THREE.BoxGeometry(.8,1.2,.45),
+
+new THREE.MeshStandardMaterial({color:0x2675dd})
+
+);
+
+body.position.y=1.1;
+
+player.add(body);
+
+const head = new THREE.Mesh(
+
+new THREE.SphereGeometry(.38,16,16),
+
+new THREE.MeshStandardMaterial({color:0xffc58a})
+
+);
+
+head.position.y=2;
+
+player.add(head);
+
+const legs = [];
+
+for(let i=0;i<2;i++){
+
+const leg=new THREE.Mesh(
+
+new THREE.BoxGeometry(.25,.7,.3),
+
+new THREE.MeshStandardMaterial({color:0x333333})
+
+);
+
+leg.position.set(i===0?-.2:.2,.35,0);
+
+player.add(leg);
+
+legs.push(leg);
+
+}
+
+scene.add(player);
+
+player.position.set(0,0,8);
+
+// Управление
+
+const keys={};
+
+const buttons=["left","right","forward","back"];
+
+buttons.forEach(id=>{
+
+const b=document.getElementById(id);
+
+b.addEventListener("pointerdown",e=>{
+
+e.preventDefault(); keys[id]=true;
+
+});
+
+b.addEventListener("pointerup",()=>keys[id]=false);
+
+b.addEventListener("pointerleave",()=>keys[id]=false);
+
+b.addEventListener("pointercancel",()=>keys[id]=false);
+
+});
+
+let logs=0;
+
+document.getElementById("chop").addEventListener("click",()=>{
+
+logs++;
+
+document.getElementById("logs").textContent=logs;
+
+});
+
+addEventListener("keydown",e=>{
+
+if(e.key==="w"||e.key==="ArrowUp") keys.forward=true;
+
+if(e.key==="s"||e.key==="ArrowDown") keys.back=true;
+
+if(e.key==="a"||e.key==="ArrowLeft") keys.left=true;
+
+if(e.key==="d"||e.key==="ArrowRight") keys.right=true;
+
+});
+
+addEventListener("keyup",e=>{
+
+if(e.key==="w"||e.key==="ArrowUp") keys.forward=false;
+
+if(e.key==="s"||e.key==="ArrowDown") keys.back=false;
+
+if(e.key==="a"||e.key==="ArrowLeft") keys.left=false;
+
+if(e.key==="d"||e.key==="ArrowRight") keys.right=false;
+
+});
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+let moving=false;
+
+if(keys.forward){player.position.z-=.12; moving=true;}
+
+if(keys.back){player.position.z+=.12; moving=true;}
+
+if(keys.left){player.position.x-=.12; moving=true;}
+
+if(keys.right){player.position.x+=.12; moving=true;}
+
+player.position.x=Math.max(-40,Math.min(40,player.position.x));
+
+player.position.z=Math.max(-40,Math.min(40,player.position.z));
+
+camera.position.lerp(
+
+new THREE.Vector3(
+
+player.position.x,
+
+player.position.y+6,
+
+player.position.z+10
+
+),.08
+
+);
+
+camera.lookAt(player.position.x,1,player.position.z);
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+addEventListener("resize",()=>{
+
+camera.aspect=innerWidth/innerHeight;
+
+camera.updateProjectionMatrix();
+
+renderer.setSize(innerWidth,innerHeight);
+
+});
+
+</script>
+
+</body>
+
+</html>
