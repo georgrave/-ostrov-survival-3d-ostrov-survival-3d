@@ -6,7 +6,7 @@
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
 
 <title>Остров выживания 3D</title>
 
@@ -18,21 +18,19 @@ body{margin:0;overflow:hidden;font-family:Arial;background:#829ca3;touch-action:
 
 #ui{position:fixed;inset:0;pointer-events:none;color:white}
 
-#stats{position:absolute;top:12px;left:12px;background:#263a36cc;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.6}
+#stats{position:absolute;top:10px;left:10px;background:#263a36dd;padding:10px;border-radius:12px;font-size:13px;line-height:1.6}
 
-#hint{position:absolute;top:12px;right:12px;background:#263a36cc;padding:10px;border-radius:12px;font-size:13px}
+#hint{position:absolute;top:10px;right:10px;background:#263a36dd;padding:10px;border-radius:12px;font-size:13px}
 
-#joystick{position:absolute;left:25px;bottom:35px;width:125px;height:125px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}
+#joystick{position:absolute;left:22px;bottom:25px;width:125px;height:125px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}
 
-#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#e5e9dfcc}
+#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#e5e9dfdd}
 
-#buttons{position:absolute;right:16px;bottom:25px;display:grid;grid-template-columns:repeat(2,75px);gap:9px;pointer-events:auto}
+#buttons{position:absolute;right:12px;bottom:20px;display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
 
-button{border:0;border-radius:13px;background:#344b43e8;color:white;font-size:13px;padding:13px 5px;min-height:48px}
+button{border:0;border-radius:12px;background:#344b43e8;color:white;font-size:13px;padding:12px 4px;min-height:48px}
 
-button:active{background:#718b70}
-
-#message{position:absolute;bottom:170px;left:50%;transform:translateX(-50%);background:#263a36dd;padding:9px 14px;border-radius:10px;white-space:nowrap;font-size:13px}
+#message{position:absolute;bottom:165px;left:50%;transform:translateX(-50%);background:#263a36dd;padding:9px 13px;border-radius:10px;font-size:13px;white-space:nowrap}
 
 </style>
 
@@ -42,25 +40,35 @@ button:active{background:#718b70}
 
 <div id="ui">
 
- <div id="stats">❤️ Здоровье: 100<br>🪵 Брёвна: <span id="logs">0</span><br>🎒 Предметы: <span id="items">Топор, фонарь</span><br>🔥 Костёр: не зажжён</div>
+<div id="stats">
 
- <div id="hint">Остров выживания</div>
+❤️ Здоровье: 100<br>
 
- <div id="message">Исследуй остров!</div>
+🪵 Брёвна: <span id="logs">0</span><br>
 
- <div id="joystick"><div id="stick"></div></div>
+🎒 Находки: <span id="items">0</span><br>
 
- <div id="buttons">
+🔥 Костёр: <span id="fireStatus">не зажжён</span>
 
-  <button id="axe">🪓 Рубить</button>
+</div>
 
-  <button id="chest">📦 Открыть</button>
+<div id="hint">Остров выживания 3D</div>
 
-  <button id="light">🔦 Фонарь</button>
+<div id="message">Добро пожаловать на остров!</div>
 
-  <button id="fire">🔥 Костёр</button>
+<div id="joystick"><div id="stick"></div></div>
 
- </div>
+<div id="buttons">
+
+<button id="axe">🪓 Рубить</button>
+
+<button id="chest">📦 Сундук</button>
+
+<button id="light">🔦 Фонарь</button>
+
+<button id="fire">🔥 Костёр</button>
+
+</div>
 
 </div>
 
@@ -70,67 +78,89 @@ button:active{background:#718b70}
 
 const scene=new THREE.Scene();
 
-scene.background=new THREE.Color(0xa9bbc0);
+scene.background=new THREE.Color(0xb0c0b9);
 
-scene.fog=new THREE.Fog(0xa9bbc0,35,100);
+scene.fog=new THREE.Fog(0xb0c0b9,45,115);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 
 renderer.setSize(innerWidth,innerHeight);
 
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 
 renderer.shadowMap.enabled=true;
 
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe4e9e2,0x596653,1.15));
+scene.add(new THREE.HemisphereLight(0xe5e9df,0x596653,1.15));
 
-const sun=new THREE.DirectionalLight(0xffedcf,1.0);
+const sun=new THREE.DirectionalLight(0xffedcf,1.1);
 
-sun.position.set(-20,35,15);
+sun.position.set(-25,40,20);
 
 sun.castShadow=true;
 
 scene.add(sun);
 
-function material(color){return new THREE.MeshStandardMaterial({color,roughness:.9})}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})}
 
-function cube(w,h,d,color,x,y,z){
+function box(w,h,d,c,x,y,z){
 
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
 
  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
 
 }
 
-function sphere(r,color,x,y,z){
+function ball(r,c,x,y,z){
 
- const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),material(color));
+ const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),mat(c));
 
  m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
 
 }
 
-// Земля и море
+function cone(r,h,c,x,y,z){
 
-const ground=new THREE.Mesh(new THREE.CircleGeometry(47,64),material(0x667b55));
+ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),mat(c));
 
-ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
 
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(250,250),material(0x527b8b));
+}
 
-sea.rotation.x=-Math.PI/2;sea.position.y=-.35;scene.add(sea);
+// Остров
 
-// Река
+const ground=new THREE.Mesh(new THREE.CircleGeometry(48,64),mat(0x687d58));
 
-const river=new THREE.Mesh(new THREE.PlaneGeometry(5,65),material(0x648b96));
+ground.rotation.x=-Math.PI/2;
 
-river.rotation.x=-Math.PI/2;river.rotation.z=-.35;river.position.set(5,.015,-2);scene.add(river);
+ground.position.y=-.12;
 
-// Камни
+ground.receiveShadow=true;
+
+scene.add(ground);
+
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(250,250),mat(0x527b8b));
+
+sea.rotation.x=-Math.PI/2;
+
+sea.position.y=-.35;
+
+scene.add(sea);
+
+// Река и берега
+
+const river=new THREE.Mesh(new THREE.PlaneGeometry(5,70),mat(0x648b96));
+
+river.rotation.x=-Math.PI/2;
+
+river.rotation.z=-.35;
+
+river.position.set(5,.015,-2);
+
+scene.add(river);
 
 const obstacles=[];
 
@@ -142,7 +172,7 @@ function blocked(x,z){
 
  for(const o of obstacles){
 
-  if(Math.hypot(x-o.x,z-o.z)<o.r+.24)return true;
+  if(Math.hypot(x-o.x,z-o.z)<o.r+.25)return true;
 
  }
 
@@ -156,15 +186,11 @@ const trees=[];
 
 function tree(x,z){
 
- const trunk=cube(.55,2,.55,0x70543a,x,1,z);
+ const trunk=box(.55,2,.55,0x70543a,x,1,z);
 
- const leaves=new THREE.Mesh(new THREE.ConeGeometry(1.55,3.8,7),material(0x496b43));
+ cone(1.7,3.8,0x496b43,x,3.4,z);
 
- leaves.position.set(x,3.7,z);leaves.castShadow=true;scene.add(leaves);
-
- const top=new THREE.Mesh(new THREE.ConeGeometry(1.15,2.7,7),material(0x58764b));
-
- top.position.set(x,5,z);scene.add(top);
+ cone(1.25,3,0x58764b,x,4.7,z);
 
  trees.push({x,z,hp:3,mesh:trunk});
 
@@ -172,35 +198,163 @@ function tree(x,z){
 
 }
 
-for(let i=0;i<58;i++){
+for(let i=0;i<65;i++){
 
- let a=Math.random()*Math.PI*2,r=12+Math.random()*27;
+ const a=Math.random()*Math.PI*2;
 
- let x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const r=12+Math.random()*27;
 
- if(Math.hypot(x,z)>10 && Math.abs(x-z*.35)>5)tree(x,z);
+ const x=Math.cos(a)*r,z=Math.sin(a)*r;
+
+ if(Math.hypot(x,z)>11 && Math.abs(x-z*.35)>5)tree(x,z);
 
 }
 
-// Домик
+// Кусты
 
-cube(7,4,6,0x987653,-14,2,-10);
+function bush(x,z){
 
-const roof=new THREE.Mesh(new THREE.ConeGeometry(5.2,3.5,4),material(0x704b36));
+ for(let i=0;i<4;i++){
 
-roof.rotation.y=Math.PI/4;roof.position.set(-14,5.5,-10);scene.add(roof);
+  ball(.45,0x547449,x+(Math.random()-.5)*.8,.4,z+(Math.random()-.5)*.8);
 
-cube(1.5,2.4,.15,0x493d31,-14,1.2,-6.9);
+ }
 
-addObstacle(-14,-10,3.1);
+}
+
+for(let i=0;i<48;i++){
+
+ const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;
+
+ if(Math.hypot(x,z)>9)bush(x,z);
+
+}
+
+// Папоротники
+
+function fern(x,z){
+
+ for(let i=0;i<5;i++){
+
+  const leaf=cone(.18,1.5,0x526d42,x,.7,z);
+
+  leaf.rotation.z=(i-2)*.3;
+
+  leaf.rotation.x=.4;
+
+ }
+
+}
+
+for(let i=0;i<28;i++){
+
+ const x=(Math.random()-.5)*65,z=(Math.random()-.5)*65;
+
+ if(Math.hypot(x,z)>8)fern(x,z);
+
+}
+
+// Цветы
+
+for(let i=0;i<55;i++){
+
+ const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;
+
+ if(Math.hypot(x,z)<8)continue;
+
+ box(.08,.35,.08,0x587a43,x,.17,z);
+
+ ball(.15,[0xd5a45d,0xc17b86,0xe2d6a0][i%3],x,.38,z);
+
+}
+
+// Грибы
+
+for(let i=0;i<18;i++){
+
+ const x=(Math.random()-.5)*65,z=(Math.random()-.5)*65;
+
+ if(Math.hypot(x,z)<8)continue;
+
+ box(.13,.35,.13,0xe4d9c4,x,.18,z);
+
+ ball(.28,0xb36a4c,x,.4,z);
+
+}
+
+// Домики
+
+function house(x,z){
+
+ box(6,3.5,5,0x987653,x,1.75,z);
+
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(4.8,3,4),mat(0x704b36));
+
+ roof.rotation.y=Math.PI/4;
+
+ roof.position.set(x,4.7,z);
+
+ scene.add(roof);
+
+ box(1.2,2,.15,0x493d31,x,1,z-2.55);
+
+ box(.7,.8,.12,0x91a9a0,x+1.6,2,z-2.56);
+
+ addObstacle(x,z,2.7);
+
+}
+
+house(-14,-10);
+
+house(-22,-7);
+
+house(-19,-17);
+
+house(24,-20);
+
+// Сторожевая башня
+
+box(3,6,3,0x806344,30,3,12);
+
+box(4.5,.4,4.5,0x8e704d,30,6.1,12);
+
+box(4.8,.3,4.8,0x684d38,30,7,12);
+
+for(let i=0;i<4;i++){
+
+ box(.3,.3,2,0x624b38,28.5+i,4,12);
+
+}
+
+addObstacle(30,12,2.8);
+
+// Заброшенный лагерь
+
+box(3,.3,3,0x746048,8,.2,-20);
+
+box(2,.2,.2,0x73503a,8,.5,-20);
+
+cone(.65,1.7,0xb36e37,8,1.2,-20);
+
+addObstacle(8,-20,1.4);
+
+// Мост через реку
+
+for(let i=0;i<8;i++){
+
+ box(1.1,.22,4.2,0x8b6947,3+i*.65,.2,-5+i*.65);
+
+}
+
+box(.15,.55,5,0x765638,2.5,.5,-2);
+
+box(.15,.55,5,0x765638,8,.5,3);
 
 // Пещера
 
-const cave=sphere(4,0x555d58,17,1.1,17);
+ball(4,0x59645b,17,1.1,17).scale.set(1.5,.9,1);
 
-cave.scale.set(1.5,.9,1);
-
-sphere(1.6,0x17201f,17,1,13.8);
+ball(1.6,0x17201f,17,1,13.8);
 
 addObstacle(17,17,2.5);
 
@@ -208,11 +362,9 @@ addObstacle(17,17,2.5);
 
 for(let i=0;i<5;i++){
 
- const x=-20+i*2.2,z=-20;
+ box(.7,3,.7,0x88877b,-20+i*2.2,1.5,-25);
 
- cube(.7,3,.7,0x88877b,x,1.5,z);
-
- addObstacle(x,z,.45);
+ addObstacle(-20+i*2.2,-25,.4);
 
 }
 
@@ -220,11 +372,11 @@ for(let i=0;i<5;i++){
 
 for(let i=0;i<22;i++){
 
- let x=(Math.random()-.5)*70,z=(Math.random()-.5)*70;
+ const x=(Math.random()-.5)*70,z=(Math.random()-.5)*70;
 
  if(Math.hypot(x,z)<8)continue;
 
- sphere(.6+Math.random()*.6,0x777e78,x,.4,z);
+ ball(.6+Math.random()*.6,0x777e78,x,.4,z);
 
  addObstacle(x,z,.55);
 
@@ -236,9 +388,9 @@ const chests=[];
 
 function chest(x,z){
 
- const box=cube(1.3,.8,1,0x80552f,x,.45,z);
+ box(1.3,.8,1,0x80552f,x,.45,z);
 
- cube(1.35,.18,1.05,0xb28a4c,x,.9,z);
+ box(1.35,.18,1.05,0xb28a4c,x,.9,z);
 
  chests.push({x,z,used:false});
 
@@ -246,103 +398,187 @@ function chest(x,z){
 
 }
 
-chest(8,-12);chest(-8,18);chest(25,4);chest(-24,-4);
+chest(8,-12);chest(-8,18);chest(25,4);chest(-24,-4);chest(34,-12);
 
 // Костёр
 
-const fireBase=cube(1.6,.25,1.6,0x574738,0,0.15,0);
+box(1.6,.25,1.6,0x574738,0,0.15,0);
 
 for(let i=0;i<5;i++){
 
- const log=cube(1.4,.2,.22,0x62452f,0,.35,0);
+ const l=box(1.4,.2,.22,0x62452f,0,.35,0);
 
- log.rotation.y=i*Math.PI/3;
+ l.rotation.y=i*Math.PI/3;
 
 }
 
-const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.5,8),material(0xe18b3b));
+const flame=cone(.45,1.5,0xe18b3b,0,1.1,0);
 
-flame.position.set(0,1.1,0);flame.visible=false;scene.add(flame);
+flame.visible=false;
 
 const fireLight=new THREE.PointLight(0xff9a45,0,12);
 
-fireLight.position.set(0,2,0);scene.add(fireLight);
+fireLight.position.set(0,2,0);
+
+scene.add(fireLight);
 
 // Персонаж
 
 const player=new THREE.Group();
 
-const body=cube(.8,1.3,.45,0x405b76,0,1.25,0);
+const body=box(.8,1.3,.45,0x405b76,0,1.25,0);
 
-body.position.set(0,1.25,0);player.add(body);
+body.position.set(0,1.25,0);
 
-const head=new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.72),material(0xd0ad8e));
+player.add(body);
 
-head.position.set(0,2.25,0);head.castShadow=true;player.add(head);
+const head=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),mat(0xd0ad8e));
 
-// Глаза и улыбка на передней стороне головы
+head.position.set(0,2.3,0);
 
-const eyeMat=material(0x242424);
+head.castShadow=true;
 
-for(const x of [-.14,.14]){
+player.add(head);
 
- const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),eyeMat);
+// Лицо
 
- eye.position.set(x,2.32,-.365);player.add(eye);
+const eyeMat=mat(0x181818);
+
+for(const x of [-.17,.17]){
+
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),eyeMat);
+
+ eye.position.set(x,2.38,-.408);
+
+ player.add(eye);
 
 }
 
-const mouth=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.025),material(0x70483c));
+const smile=box(.2,.035,.025,0x633f35,0,2.12,-.414);
 
-mouth.position.set(0,2.12,-.37);player.add(mouth);
+player.add(smile);
 
 const legs=[],arms=[];
 
 for(const x of [-.23,.23]){
 
- const leg=cube(.25,.85,.3,0x454c59,x,.43,0);
+ const l=box(.25,.85,.3,0x454c59,x,.43,0);
 
- player.add(leg);legs.push(leg);
+ player.add(l);legs.push(l);
 
 }
 
 for(const x of [-.55,.55]){
 
- const arm=cube(.22,.85,.25,0xb68e73,x,1.3,0);
+ const a=box(.22,.85,.25,0xb68e73,x,1.3,0);
 
- player.add(arm);arms.push(arm);
+ player.add(a);arms.push(a);
 
 }
 
-player.position.set(0,0,8);scene.add(player);
+player.position.set(0,0,8);
 
-// Животные
+scene.add(player);
+
+// Животные: крупные и заметные
 
 const animals=[];
 
-function animal(x,z,color){
+function animal(x,z,color,type){
 
  const a=new THREE.Group();
 
- const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.65,1.2),material(color));
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.9,.7,1.3),mat(color));
 
- b.position.y=.55;a.add(b);
+ body.position.y=.65;
 
- const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),material(color));
+ a.add(body);
 
- h.position.set(0,.85,-.65);a.add(h);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.55),mat(color));
 
- a.position.set(x,0,z);scene.add(a);
+ head.position.set(0,1,-.75);
 
- animals.push({mesh:a,phase:Math.random()*6});
+ a.add(head);
+
+ for(const side of [-1,1]){
+
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat(0x171717));
+
+  eye.position.set(side*.16,1.08,-1.03);
+
+  a.add(eye);
+
+ }
+
+ for(const side of [-1,1]){
+
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.55,.17),mat(0x514b43));
+
+  leg.position.set(side*.25,.25,.35);
+
+  a.add(leg);
+
+  const leg2=leg.clone();
+
+  leg2.position.z=-.4;
+
+  a.add(leg2);
+
+ }
+
+ if(type==='deer'){
+
+  for(const side of [-1,1]){
+
+   const ear=cone(.1,.65,0x745a42,side*.3,1.5,-.75);
+
+   a.add(ear);
+
+  }
+
+ }
+
+ a.position.set(x,0,z);
+
+ scene.add(a);
+
+ animals.push({mesh:a,phase:Math.random()*6,homeX:x,homeZ:z});
 
 }
 
-animal(10,-5,0x9b8060);
+animal(10,-5,0x9b8060,'deer');
 
-animal(-10,14,0xb7b2a1);
+animal(-10,14,0xb7b2a1,'rabbit');
 
-animal(22,-18,0x777d65);
+animal(22,-18,0x777d65,'fox');
+
+animal(-25,10,0x9b8060,'deer');
+
+animal(29,25,0xb7b2a1,'rabbit');
+
+animal(-30,-18,0x777d65,'fox');
+
+animal(5,27,0x9b8060,'deer');
+
+// Птицы
+
+for(let i=0;i<8;i++){
+
+ const x=(Math.random()-.5)*50,z=(Math.random()-.5)*50;
+
+ const bird=new THREE.Group();
+
+ ball(.2,0x4d5550,0,0,0);
+
+ const wing=box(.45,.06,.2,0x5d665d,0,0,0);
+
+ bird.add(wing);
+
+ bird.position.set(x,5+Math.random()*3,z);
+
+ scene.add(bird);
+
+}
 
 // Фонарь
 
@@ -356,13 +592,91 @@ flashlight.target.position.set(0,0,-1);
 
 camera.add(flashlight.target);
 
+let logs=0,hasFlashlight=false,fireLit=false,found=0;
+
+const treesNear=()=>trees.find(t=>Math.hypot(player.position.x-t.x,player.position.z-t.z)<3.8);
+
+function say(s){document.getElementById('message').textContent=s}
+
+// Рубка деревьев
+
+document.getElementById('axe').onclick=()=>{
+
+ const t=treesNear();
+
+ if(!t){say('Подойди ближе к дереву');return}
+
+ t.hp--;
+
+ say('Ты рубишь дерево!');
+
+ if(t.hp<=0){
+
+  scene.remove(t.mesh);
+
+  trees.splice(trees.indexOf(t),1);
+
+  logs+=3;
+
+  document.getElementById('logs').textContent=logs;
+
+  say('Получено 3 бревна!');
+
+ }
+
+};
+
+// Сундуки
+
+document.getElementById('chest').onclick=()=>{
+
+ const c=chests.find(c=>!c.used&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<3);
+
+ if(!c){say('Подойди к сундуку');return}
+
+ c.used=true;found++;
+
+ document.getElementById('items').textContent=found;
+
+ say('Ты нашёл полезные вещи!');
+
+};
+
+// Фонарь
+
+document.getElementById('light').onclick=()=>{
+
+ hasFlashlight=!hasFlashlight;
+
+ flashlight.intensity=hasFlashlight?2.5:0;
+
+ say(hasFlashlight?'Фонарь включён':'Фонарь выключен');
+
+};
+
+// Костёр
+
+document.getElementById('fire').onclick=()=>{
+
+ if(logs<2){say('Нужно 2 бревна');return}
+
+ if(fireLit){say('Костёр уже горит');return}
+
+ logs-=2;
+
+ document.getElementById('logs').textContent=logs;
+
+ fireLit=true;flame.visible=true;fireLight.intensity=2.2;
+
+ document.getElementById('fireStatus').textContent='горит';
+
+ say('Костёр зажжён!');
+
+};
+
 // Управление
 
-let moveX=0,moveY=0,drag=false,lastX=0,lastY=0;
-
-let yaw=0,pitch=.18,logs=0,hasFlashlight=true,fireLit=false;
-
-let opened=0;
+let moveX=0,moveY=0,yaw=0,pitch=.18,drag=false,lastX=0,lastY=0;
 
 const joystick=document.getElementById('joystick');
 
@@ -372,25 +686,41 @@ function joy(e){
 
  const r=joystick.getBoundingClientRect();
 
- const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-(r.left+r.width/2);
 
- let dx=e.clientX-cx,dy=e.clientY-cy;
+ let dy=e.clientY-(r.top+r.height/2);
 
  const len=Math.hypot(dx,dy),max=42;
 
  if(len>max){dx=dx/len*max;dy=dy/len*max}
 
- stick.style.left=(34+dx)+'px';stick.style.top=(34+dy)+'px';
+ stick.style.left=(34+dx)+'px';
+
+ stick.style.top=(34+dy)+'px';
 
  moveX=dx/max;moveY=dy/max;
 
 }
 
-joystick.addEventListener('pointerdown',e=>{joystick.setPointerCapture(e.pointerId);joy(e)});
+joystick.addEventListener('pointerdown',e=>{
 
-joystick.addEventListener('pointermove',e=>{if(e.buttons)joy(e)});
+ joystick.setPointerCapture(e.pointerId);joy(e);
 
-function stopJoy(){moveX=0;moveY=0;stick.style.left='34px';stick.style.top='34px'}
+});
+
+joystick.addEventListener('pointermove',e=>{
+
+ if(e.buttons)joy(e);
+
+});
+
+function stopJoy(){
+
+ moveX=0;moveY=0;
+
+ stick.style.left='34px';stick.style.top='34px';
+
+}
 
 joystick.addEventListener('pointerup',stopJoy);
 
@@ -420,104 +750,6 @@ renderer.domElement.addEventListener('pointerup',()=>drag=false);
 
 renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 
-// Рубка дерева
-
-function nearestTree(){
-
- let best=null,dist=3.5;
-
- for(const t of trees){
-
-  const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);
-
-  if(d<dist){dist=d;best=t}
-
- }
-
- return best;
-
-}
-
-document.getElementById('axe').onclick=()=>{
-
- const t=nearestTree();
-
- if(!t){say('Подойди ближе к дереву');return}
-
- t.hp--;
-
- say('Ты рубишь дерево!');
-
- if(t.hp<=0){
-
-  scene.remove(t.mesh);
-
-  trees.splice(trees.indexOf(t),1);
-
-  logs+=3;document.getElementById('logs').textContent=logs;
-
-  say('Получено 3 бревна!');
-
- }
-
-};
-
-// Сундуки
-
-document.getElementById('chest').onclick=()=>{
-
- let best=null,dist=3;
-
- for(const c of chests){
-
-  const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);
-
-  if(d<dist&&!c.used){best=c;dist=d}
-
- }
-
- if(!best){say('Рядом нет закрытого сундука');return}
-
- best.used=true;opened++;
-
- document.getElementById('items').textContent='Топор, фонарь, находки: '+opened;
-
- say('Ты нашёл полезные вещи!');
-
-};
-
-// Фонарь
-
-document.getElementById('light').onclick=()=>{
-
- hasFlashlight=!hasFlashlight;
-
- flashlight.intensity=hasFlashlight?2.5:0;
-
- say(hasFlashlight?'Фонарь включён':'Фонарь выключен');
-
-};
-
-// Костёр
-
-document.getElementById('fire').onclick=()=>{
-
- if(logs<2){say('Нужно 2 бревна для костра');return}
-
- logs-=2;document.getElementById('logs').textContent=logs;
-
- fireLit=true;flame.visible=true;fireLight.intensity=2.2;
-
- document.querySelector('#stats').lastElementChild.textContent='🔥 Костёр: горит';
-
- say('Костёр зажжён!');
-
-};
-
-function say(s){document.getElementById('message').textContent=s}
-
-// Камера и игровой цикл
-
 const clock=new THREE.Clock();
 
 function animate(){
@@ -532,9 +764,9 @@ function animate(){
 
  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
 
- const dx=(forward.x*(-moveY)+right.x*moveX)*speed;
+ const dx=forward.x*(-moveY)*speed+right.x*moveX*speed;
 
- const dz=(forward.z*(-moveY)+right.z*moveX)*speed;
+ const dz=forward.z*(-moveY)*speed+right.z*moveX*speed;
 
  const nx=player.position.x+dx,nz=player.position.z+dz;
 
@@ -564,11 +796,13 @@ function animate(){
 
  animals.forEach(a=>{
 
-  a.phase+=dt*.5;
+  a.phase+=dt*.7;
 
-  a.mesh.position.x+=Math.sin(a.phase)*dt*.3;
+  a.mesh.position.x=a.homeX+Math.sin(a.phase)*1.5;
 
-  a.mesh.position.z+=Math.cos(a.phase)*dt*.3;
+  a.mesh.position.z=a.homeZ+Math.cos(a.phase)*1.5;
+
+  a.mesh.rotation.y=Math.sin(a.phase)*.4;
 
  });
 
